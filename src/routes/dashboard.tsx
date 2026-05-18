@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Package, AlertTriangle, TrendingUp, Wallet, ArrowUpRight, ArrowDownRight, ArrowLeftRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/dashboard")({
   component: () => (
@@ -38,6 +39,7 @@ interface RecentTx {
 }
 
 function Dashboard() {
+  const { role } = useAuth();
   const [stats, setStats] = useState<Stats | null>(null);
   const [recent, setRecent] = useState<RecentTx[]>([]);
   const [lowStock, setLowStock] = useState<{ id: string; name: string; quantity: number; low_stock_threshold: number }[]>([]);
@@ -104,6 +106,11 @@ function Dashboard() {
         subtitle="Live inventory telemetry and recent activity."
         action={
           <div className="flex gap-2">
+            {role === "admin" && (
+              <Button asChild variant="outline" size="sm">
+                <Link to="/products/new">Add product</Link>
+              </Button>
+            )}
             <Button asChild variant="outline" size="sm">
               <Link to="/transactions">New transaction</Link>
             </Button>

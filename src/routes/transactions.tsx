@@ -70,20 +70,34 @@ function TransactionsPage() {
     if (!productId) return toast.error("Pick a product");
     if (qty === 0) return toast.error("Quantity must be non-zero");
     setBusy(true);
+
     try {
-      const { error } = await supabase.from("transactions").insert({
+      const { data: { user: currentUser }, error: authError } = await supabase.auth.getUser();
+      if (authError || !currentUser) {
+        throw new Error("User not authenticated.");
+      }
+
+      const payload = {
         product_id: productId,
         type,
         quantity: type === "adjustment" ? qty : Math.abs(qty),
-        unit_price: unitPrice || null,
-        note: note.trim() || null,
-        performed_by: user?.id,
-      });
-      if (error) throw error;
+        unit_price: unitPrice || 0,
+        note: note.trim(),
+        performed_by: currentUser.id,
+      };
+
+      const { error } = await supabase.from("transactions").insert(payload);
+      if (error) {
+        console.error("Transaction Error:", error.message, error.details, error);
+        throw error;
+      }
+      
       toast.success("Transaction recorded");
-      setQty(1); setNote("");
+      setQty(1); 
+      setNote("");
       load();
     } catch (err: unknown) {
+      console.error("Caught Error:", err);
       toast.error(err instanceof Error ? err.message : "Failed");
     } finally {
       setBusy(false);
